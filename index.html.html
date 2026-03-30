@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libro de Novedades TM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #000000; color: #e5e7eb; }
+        .glass-card { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        select, textarea { background-color: #0a0a0a !important; color: #ffffff !important; border: 1px solid #1e293b !important; }
+        .radio-check:checked + label { background-color: #4f46e5; color: white; border-color: #4f46e5; }
+
+        /* Estilos específicos para la impresión en PDF */
+        @media print {
+            body { background-color: white !important; color: black !important; padding: 0; }
+            #shiftForm, button, #currentTime { display: none !important; }
+            .glass-card { background: white !important; border: 1px solid #ddd !important; shadow: none !important; color: black !important; page-break-inside: avoid; }
+            #historyContainer { opacity: 1 !important; display: block !important; }
+            .text-indigo-400, .text-gray-500, .text-gray-400 { color: black !important; }
+            header { background: white !important; border-bottom: 2px solid black !important; color: black !important; }
+            h1, h2 { color: black !important; }
+            #lastEntrySection { display: block !important; }
+            .hidden-print { display: none !important; }
+            .print-only { display: block !important; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto space-y-6">
+        <header class="flex justify-between items-center bg-indigo-950/40 p-6 rounded-2xl border border-indigo-500/20 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <img src="LOGO 2.0 JPG.png" alt="Logo SAR" class="w-14 h-14 object-contain bg-white p-1 rounded-xl border border-indigo-500/30">
+                <div>
+                    <h1 class="text-2xl font-bold uppercase tracking-tighter text-white">Libro de Novedades</h1>
+                    <p class="text-indigo-400 text-[12px] font-black uppercase tracking-[0.3em]">Tecnólogos Médicos, Sar Cardenal Raul SIlva Henriquez</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p id="currentTime" class="text-[14px] text-gray-500 font-mono"></p>
+                <button onclick="exportToPDF()" class="mt-2 text-[10px] bg-red-800 hover:bg-red-700 text-white px-3 py-1 rounded-lg uppercase font-bold transition-colors">
+                    📄 Exportar Todo a PDF
+                </button>
+            </div>
+        </header>
+
+        <section id="lastEntrySection" class="hidden">
+            <h2 class="text-[18px] font-black text-indigo-400 uppercase tracking-widest mb-3 px-2">Turno Anterior Recibido</h2>
+            <div id="lastEntryContainer" class="glass-card p-6 rounded-2xl border-l-4 border-indigo-600 shadow-xl">
+                </div>
+        </section>
+
+        <section id="shiftFormSection" class="glass-card p-6 rounded-2xl shadow-sm border border-gray-800">
+            <h2 class="text-[14px] font-black text-gray-500 uppercase tracking-widest mb-6 border-b border-gray-800 pb-2">Registrar mi entrega de turno</h2>
+            <form id="shiftForm" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 mb-1 uppercase">TM Que Entrega:</label>
+                        <select id="sender" required class="w-full px-4 py-2.5 rounded-xl text-sm outline-none">
+                            <option value="" disabled selected>Seleccione Profesional...</option>
+                            <option value="Ana Leiva P.">Ana Leiva P.</option>
+                            <option value="Vilma Muñoz O.">Vilma Muñoz O.</option>
+                            <option value="Schlomit Galleguillos V.">Schlomit Galleguillos V.</option>
+                            <option value="Julio Hennings I.">Julio Hennings I.</option>
+                            <option value="Deibit Marambio R.">Deibit Marambio R.</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[14px] font-black text-gray-400 mb-1 uppercase">Modalidad:</label>
+                        <select id="shiftType" required class="w-full px-4 py-2.5 rounded-xl text-sm outline-none">
+                            <option value="" disabled selected>Seleccione Turno...</option>
+                            <option value="Jornada">Jornada</option>
+                            <option value="Turno">Turno</option>
+                            <option value="Día">Día</option>
+                            <option value="Noche">Noche</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-black/50 p-4 rounded-xl border border-gray-800">
+                    <div id="checklistContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <textarea id="notes" required rows="4" class="w-full px-4 py-2 rounded-xl text-sm outline-none" placeholder="Novedades para el siguiente turno..."></textarea>
+                
+                <button type="submit" id="submitBtn" class="w-full bg-indigo-700 hover:bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-lg transition-all uppercase tracking-widest text-[14px]">
+                    Guardar y Finalizar Turno
+                </button>
+            </form>
+        </section>
+
+        <div id="historyTitle" class="hidden print:block text-black font-bold uppercase mb-4">Historial Completo de Entregas</div>
+        <div id="historyContainer" class="space-y-3 opacity-50 pb-10 print:opacity-100"></div>
+    </div>
+
+    <script>
+        const checklistItems = ["Sala Limpia", "Baterías", "Equipos OK", "Llaves", "Reinicio PC", "Sistemas OK", "Aire Cond.", "Stock EPP", "Informados", "CDS Grabados", "Oxígeno", "Pendientes"];
+        let entries = JSON.parse(localStorage.getItem('tm_pro_v_final')) || [];
+
+        const container = document.getElementById('checklistContainer');
+        container.innerHTML = checklistItems.map((item, idx) => `
+            <div class="flex items-center justify-between bg-gray-900/40 p-2 rounded-lg border border-gray-800">
+                <span class="text-[14px] font-bold text-gray-400 uppercase">${item}</span>
+                <div class="inline-flex rounded-md">
+                    <input type="radio" name="c_${idx}" id="y_${idx}" value="Sí" class="hidden radio-check" checked onchange="updateBtn()">
+                    <label for="y_${idx}" class="px-2 py-1 text-[12px] font-bold text-gray-500 bg-black border border-gray-800 rounded-l-md cursor-pointer uppercase">SÍ</label>
+                    <input type="radio" name="c_${idx}" id="n_${idx}" value="No" class="hidden radio-check" onchange="updateBtn()">
+                    <label for="n_${idx}" class="px-2 py-1 text-[12px] font-bold text-gray-500 bg-black border border-gray-800 rounded-r-md cursor-pointer uppercase">NO</label>
+                </div>
+            </div>
+        `).join('');
+
+        function updateBtn() {
+            const hasNo = Array.from(document.querySelectorAll('input[value="No"]')).some(r => r.checked);
+            document.getElementById('submitBtn').style.backgroundColor = hasNo ? "#7f1d1d" : "#4338ca";
+        }
+
+        document.getElementById('shiftForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const checks = {};
+            checklistItems.forEach((item, i) => checks[item] = document.querySelector(`input[name="c_${i}"]:checked`).value);
+            const entry = { id: Date.now(), timestamp: new Date().toLocaleString(), sender: document.getElementById('sender').value, shiftType: document.getElementById('shiftType').value, notes: document.getElementById('notes').value, checks: checks };
+            entries.unshift(entry);
+            localStorage.setItem('tm_pro_v_final', JSON.stringify(entries));
+            e.target.reset();
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        function render() {
+            const lastSection = document.getElementById('lastEntrySection');
+            const lastContainer = document.getElementById('lastEntryContainer');
+            const history = document.getElementById('historyContainer');
+            
+            if (entries.length > 0) {
+                lastSection.classList.remove('hidden');
+                
+                // Renderizar el último (Principal)
+                const last = entries[0];
+                lastContainer.innerHTML = createEntryHTML(last, true);
+
+                // Renderizar el historial completo
+                history.innerHTML = entries.slice(1).map(e => createEntryHTML(e, false)).join('');
+            }
+        }
+
+        // Función auxiliar para crear el HTML de cada entrada (reutilizable para PDF)
+        function createEntryHTML(entry, isLast) {
+            const hasNo = Object.values(entry.checks).includes('No');
+            return `
+                <div class="mb-6 p-4 rounded-xl border border-gray-800 bg-gray-900/20 print:bg-white print:text-black print:border-gray-300">
+                    <div class="flex justify-between items-start mb-4 border-b border-gray-800 pb-3 print:border-black">
+                        <div>
+                            <span class="text-indigo-400 font-black text-[14px] uppercase tracking-widest print:text-black">${entry.sender}</span>
+                            <div class="text-lg text-white font-bold uppercase print:text-black">${entry.shiftType}</div>
+                            <div class="text-[16px] text-gray-500 font-mono print:text-black">${entry.timestamp}</div>
+                        </div>
+                        ${hasNo ? `<span class="bg-red-900/40 text-red-400 text-[14px] px-2 py-1 rounded border border-red-500/20 font-black uppercase print:text-red-700 print:border-red-700">Pendientes</span>` : ''}
+                    </div>
+                    <div class="bg-indigo-500/5 p-4 rounded-xl border border-indigo-500/10 text-xs text-gray-200 italic mb-4 print:text-black print:border-gray-200">"${entry.notes}"</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        ${Object.entries(entry.checks).map(([l, v]) => `
+                            <div class="flex justify-between text-[12px] p-1 border border-gray-800 rounded ${v === 'No' ? 'text-red-400' : 'text-gray-600'} print:text-black print:border-gray-200">
+                                <span>${l}</span><b>${v}</b>
+                            </div>`).join('')}
+                    </div>
+                </div>`;
+        }
+
+        // Función para disparar el guardado como PDF
+        function exportToPDF() {
+            if (entries.length === 0) return alert("No hay registros para exportar.");
+            window.print();
+        }
+
+        setInterval(() => document.getElementById('currentTime').textContent = new Date().toLocaleString(), 1000);
+        render();
+    </script>
+</body>
+</html>
